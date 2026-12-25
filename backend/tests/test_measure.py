@@ -94,6 +94,13 @@ def test_silence_and_junk_are_refused():
         read_wav(b"not audio")
 
 
+def test_cut_off_files_still_load_and_very_low_rates_are_refused():
+    samples, rate = read_wav(write_wav(voice(1), RATE)[:-1])
+    assert (len(samples), rate) == (RATE - 1, RATE)
+    with pytest.raises(BadAudio):
+        read_wav(write_wav(voice(1), 50))
+
+
 def test_long_audio_is_cut_at_a_quiet_moment():
     take = np.concatenate([voice(27), silence(0.5), voice(30)])
     pieces = split_at_quiet(take, RATE, 29)

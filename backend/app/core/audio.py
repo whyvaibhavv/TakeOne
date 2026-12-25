@@ -7,6 +7,7 @@ import numpy as np
 
 FRAME_S = 0.01
 WINDOW_S = 0.03
+MIN_RATE = 8000  # phone quality; anything lower can't be measured
 
 
 class BadAudio(ValueError):
@@ -19,10 +20,14 @@ def read_wav(data: bytes) -> tuple[np.ndarray, int]:
         with wave.open(io.BytesIO(data)) as wav:
             if wav.getsampwidth() != 2:
                 raise BadAudio("The audio must be a 16-bit WAV file.")
-            samples = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2")
             channels, rate = wav.getnchannels(), wav.getframerate()
+            if rate < MIN_RATE:
+                raise BadAudio("That recording's quality is too low to measure.")
+            data = wav.readframes(wav.getnframes())
     except (wave.Error, EOFError) as error:
         raise BadAudio("That recording isn't a WAV file we can read.") from error
+    whole = len(data) - len(data) % (2 * channels)  # a cut-off file can end mid-sample
+    samples = np.frombuffer(data[:whole], dtype="<i2")
     return samples.reshape(-1, channels).mean(axis=1) / 32768, rate
 
 
