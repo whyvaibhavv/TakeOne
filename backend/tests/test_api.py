@@ -1,0 +1,90 @@
+"""The whole loop in sample mode, the way the page drives it."""
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api import create_app
+from app.core.audio import write_wav
+from app.providers.sample import HOOKS, SampleSpeechToText, SampleTextToSpeech, sample_ask_json, sample_file
+from app.services import Services, services_from_env
+from app.store import Store
+
+HYPE = HOOKS[1]
+
+
+class CountingVoice(SampleTextToSpeech):
+    calls = 0
+
+    def perform(self, text, style):
+        self.calls += 1
+        return super().perform(text, style)
+
+
+@pytest.fixture
+def voice():
+    return CountingVoice()
+
+
+@pytest.fixture
+def client(voice):
+    services = Services("sample", SampleSpeechToText(), voice, sample_ask_json)
+    return TestClient(create_app(services, Store()))
+
+
+def send_take(client, wav, hook=HYPE):
+    form = {"script": hook.text, "style": hook.style, "point": hook.point}
+    return client.post("/api/takes", files={"audio": wav}, data=form)
+
+
+def test_the_whole_loop(client, voice):
+    dump = client.post("/api/dumps", files={"audio": sample_file("take_1")}).json()
+    assert [hook["style"] for hook in dump["hooks"]] == ["tired", "hype", "skeptic"]
+
+    hook = dump["hooks"][1]
+    line = {"text": hook["text"], "style": hook["style"]}
+    heard = client.post("/api/performances", json=line).json()
+    assert client.get(heard["audio_url"]).content == sample_file("hype")
+
+    first = send_take(client, sample_file("take_1")).json()
+    assert first["problems"][0] == "pause"
+    assert first["metrics"]["longest_pause_s"] == pytest.approx(1.9, abs=0.1)
+    assert client.get(first["audio_url"]).content == sample_file("take_1")
+
+    fix = client.get(f"/api/takes/{first['id']}/fix").json()
+    assert fix["fix"]["metric"] == "pause"
+    assert fix["fix"]["at_s"] == pytest.approx(1.2, abs=0.1)
+    assert fix["audio_url"] == heard["audio_url"]
+    assert voice.calls == 1  # the example reuses the performance already paid for
+
+    second = send_take(client, sample_file("take_2")).json()
+    assert "pause" not in second["problems"]
+
+
+def test_a_real_recording_in_sample_mode_leaves_unknowns_blank(client):
+    t = np.arange(48000) / 16000
+    metrics = send_take(client, write_wav(0.4 * np.sin(2 * np.pi * 200 * t), 16000)).json()["metrics"]
+    assert metrics["words_per_min"] is None and metrics["fillers"] == []
+
+
+def test_bad_uploads_are_refused_with_a_reason(client):
+    assert send_take(client, b"junk").status_code == 422
+    assert "hear anything" in send_take(client, write_wav(np.zeros(16000), 16000)).json()["detail"]
+    too_long = write_wav(np.zeros(16000 * 70), 16000)
+    assert "60 seconds" in client.post("/api/dumps", files={"audio": too_long}).json()["detail"]
+
+
+def test_edited_line_cannot_be_played_in_sample_mode(client):
+    reply = client.post("/api/performances", json={"text": "Something else", "style": "hype"})
+    assert reply.status_code == 502 and "Sample mode" in reply.json()["detail"]
+
+
+def test_unknown_ids_are_404(client):
+    assert client.get("/api/takes/nope/fix").status_code == 404
+    assert client.get("/api/audio/nope").status_code == 404
+
+
+def test_sample_mode_is_the_default(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "present")
+    monkeypatch.delenv("SPEECH_MODE", raising=False)
+    assert services_from_env().mode == "sample"
