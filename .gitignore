@@ -1,0 +1,20 @@
+# Secrets, including the TTS model name. .env.example is the only one that ships.
+.env
+.env.*
+!.env.example
+
+# Generated or recorded audio: large, and may contain someone's voice.
+backend/out/
+recordings/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+
+.DS_Store
