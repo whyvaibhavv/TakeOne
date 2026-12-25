@@ -24,10 +24,10 @@ HOOKS = [
 ]
 
 # Both sample takes are the "hype" clip; take 1 has 1.6 s of silence added in the
-# middle. Times were estimated by hand from where the sound starts and stops.
-_FIRST_HALF = [("One", 0.05), ("small", 0.35), ("change,", 0.75)]
+# middle. The times come from a real transcript of each half.
+_FIRST_HALF = [("One", 0.03), ("small", 0.35), ("change", 0.75)]
 _SECOND_HALF = [
-    ("and", 1.50), ("people", 1.65), ("watch", 2.10), ("till", 2.50), ("the", 2.75), ("end", 2.90),
+    ("and", 1.51), ("people", 1.73), ("watch", 2.09), ("till", 2.45), ("the", 2.69), ("end.", 2.87),
 ]  # fmt: skip
 
 

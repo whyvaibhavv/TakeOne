@@ -67,3 +67,24 @@ def test_hooks_are_cleaned_and_put_in_order():
 def test_missing_style_is_an_error():
     with pytest.raises(ServiceError):
         write_hooks("note", lambda *_: {"hooks": []})
+
+
+def hooks_saying(*texts):
+    return {"hooks": [{"style": s, "text": t, "point": ""} for s, t in zip(("tired", "hype", "skeptic"), texts)]}
+
+
+def test_repeated_hooks_get_one_more_try():
+    replies = iter([hooks_saying("Same line", "Same line!", "same line."), hooks_saying("One", "Two", "Three")])
+    assert [h.text for h in write_hooks("note", lambda *_: next(replies))] == ["One", "Two", "Three"]
+
+
+def test_hooks_that_stay_repeated_are_refused_after_two_tries():
+    asked = []
+
+    def ask(*request):
+        asked.append(request)
+        return hooks_saying("बस एक", "बस एक।", "Other")
+
+    with pytest.raises(ServiceError):
+        write_hooks("note", ask)
+    assert len(asked) == 2
