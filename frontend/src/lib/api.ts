@@ -1,0 +1,90 @@
+/** The backend's data shapes and one function per route. */
+
+export type Mode = 'sample' | 'sarvam'
+export type Style = 'tired' | 'hype' | 'skeptic'
+export type MetricId = 'pause' | 'fillers' | 'loudness' | 'point' | 'fast' | 'slow'
+
+export interface Hook {
+  style: Style
+  text: string
+  point: string
+}
+
+export interface Dump {
+  transcript: string
+  hooks: Hook[]
+}
+
+export interface Metrics {
+  duration_s: number
+  words_per_min: number | null
+  longest_pause_s: number
+  longest_pause_at_s: number
+  fillers: [word: string, second: number][]
+  seconds_to_point: number | null
+  loudness_drop_at_s: number | null
+}
+
+export interface Take {
+  id: string
+  metrics: Metrics
+  problems: MetricId[]
+  audio_url: string
+}
+
+export interface Fix {
+  metric: MetricId
+  problem: string
+  at_s: number
+  say_it_like: string
+}
+
+export interface FixReply {
+  fix: Fix | null
+  audio_url: string | null
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(path, init).catch(() => {
+    throw new Error("Can't reach the backend. Is it running?")
+  })
+  if (response.ok) return response
+  const body = await response.json().catch(() => null)
+  throw new Error(typeof body?.detail === 'string' ? body.detail : 'Something went wrong. Try again.')
+}
+
+function form(fields: Record<string, string | Blob>): RequestInit {
+  const body = new FormData()
+  for (const [name, value] of Object.entries(fields)) body.append(name, value)
+  return { method: 'POST', body }
+}
+
+export async function getMode(): Promise<Mode> {
+  return (await (await request('/api/health')).json()).mode
+}
+
+export async function sendDump(audio: Blob): Promise<Dump> {
+  return (await request('/api/dumps', form({ audio }))).json()
+}
+
+export async function performHook(text: string, style: Style): Promise<string> {
+  const init = {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, style }),
+  }
+  return (await (await request('/api/performances', init)).json()).audio_url
+}
+
+export async function sendTake(audio: Blob, hook: Hook): Promise<Take> {
+  const { text: script, style, point } = hook
+  return (await request('/api/takes', form({ audio, script, style, point }))).json()
+}
+
+export async function getFix(takeId: string): Promise<FixReply> {
+  return (await request(`/api/takes/${takeId}/fix`)).json()
+}
+
+export async function getSampleTake(name: 'take_1' | 'take_2'): Promise<Blob> {
+  return (await request(`/api/samples/${name}`)).blob()
+}
