@@ -4,6 +4,16 @@ export type Mode = 'sample' | 'sarvam'
 export type Style = 'tired' | 'hype' | 'skeptic'
 export type MetricId = 'pause' | 'fillers' | 'loudness' | 'point' | 'fast' | 'slow'
 
+export type Cue = MetricId | 'clean' | 'fixed' | 'closer' | 'same' | 'unknown'
+
+export interface DirectorLine {
+  say: string
+  english: string
+  audio_url: string | null // null until the line has been voiced
+}
+
+export type DirectorLines = Record<Cue, DirectorLine>
+
 export interface Hook {
   style: Style
   text: string
@@ -115,6 +125,10 @@ export async function getSampleTake(name: 'take_1' | 'take_2'): Promise<Blob> {
 
 export function sampleUrl(name: string): string {
   return `/api/samples/${name}`
+}
+
+export async function getDirector(): Promise<DirectorLines> {
+  return (await request('/api/director')).json()
 }
 
 export async function getReport(): Promise<Report> {

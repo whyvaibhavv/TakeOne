@@ -11,12 +11,13 @@ from pydantic import BaseModel, Field
 
 from .core.audio import BadAudio, read_wav
 from .core.coach import find_problems, pick_fix
+from .core.director import LINES
 from .core.hooks import MAX_HOOK_CHARS, clean_line, write_hooks
 from .core.measure import measure
 from .core.reference import pick_reference
 from .core.report import build_report
 from .core.speech import LimitReached, ServiceError, Style
-from .providers.sample import PLAYABLE, report_clips, sample_file
+from .providers.sample import has_sample, report_clips, sample_file
 from .services import SAMPLE, Services, services_from_env
 from .store import Store
 
@@ -138,7 +139,7 @@ def create_app(live: Services, store: Store) -> FastAPI:
         if take is None:
             raise HTTPException(404, "That take is gone. Record it again.")
         if not take.fix_ready:
-            take.fix = pick_fix(take.metrics, take.script, services.ask_json)
+            take.fix = pick_fix(take.metrics, take.script)
             take.fix_ready = True
         if take.fix is None:
             return {"fix": None, "audio_url": None}
@@ -168,10 +169,22 @@ def create_app(live: Services, store: Store) -> FastAPI:
 
     @app.get("/api/samples/{name}")
     def get_sample(name: str) -> Response:
-        """Saved clips: sample takes for people without a mic, and the voice report's lines."""
-        if name not in PLAYABLE:
+        """Saved clips: sample takes, the voice report's lines, and the director."""
+        if not has_sample(name):
             raise HTTPException(404, "There's no sample with that name.")
         return Response(sample_file(name), media_type="audio/wav")
+
+    @app.get("/api/director")
+    def get_director() -> dict:
+        """Every line at once, so the director can answer the moment a take is measured."""
+        return {
+            cue: {
+                "say": line.say,
+                "english": line.english,
+                "audio_url": f"/api/samples/director_{cue}" if has_sample(f"director_{cue}") else None,
+            }
+            for cue, line in LINES.items()
+        }
 
     @app.get("/api/report")
     def get_report() -> dict:

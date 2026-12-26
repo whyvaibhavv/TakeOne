@@ -160,3 +160,12 @@ def test_report_covers_every_clip_and_they_all_play(client):
     assert len(clips) == 9 and report["total"] == 6
     assert all(client.get(f"/api/samples/{clip['name']}").status_code == 200 for clip in clips)
     assert client.get("/api/samples/sample.py").status_code == 404
+
+
+def test_director_has_a_line_for_every_cue_and_only_links_audio_that_exists(client):
+    lines = client.get("/api/director").json()
+    assert {"pause", "fillers", "loudness", "point", "fast", "slow"} < set(lines)
+    assert {"clean", "fixed", "closer", "same", "unknown"} < set(lines)
+    for line in lines.values():
+        assert line["say"] and line["english"]
+        assert line["audio_url"] is None or client.get(line["audio_url"]).status_code == 200

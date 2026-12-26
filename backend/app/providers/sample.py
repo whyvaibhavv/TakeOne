@@ -6,6 +6,7 @@ have heard a real recording: anything it can't know is left empty.
 
 from pathlib import Path
 
+from ..core.director import LINES
 from ..core.hooks import STYLES, Hook
 from ..core.report import Clip
 from ..core.speech import ServiceError, Style, Transcript, Word
@@ -28,7 +29,11 @@ ALIASES = {
 }
 
 # What the page may ask for by name.
-PLAYABLE = {"take_1", "take_2"} | {f"{language}_{style}" for language in TEST_LINES for style in STYLES}
+PLAYABLE = (
+    {"take_1", "take_2"}
+    | {f"{language}_{style}" for language in TEST_LINES for style in STYLES}
+    | {f"director_{cue}" for cue in LINES}
+)
 
 DUMP_TEXT = (
     "I post reels after work and people drop off in the first few seconds. "
@@ -62,6 +67,10 @@ def sample_file(name: str) -> bytes:
     return (FOLDER / f"{ALIASES.get(name, name)}.wav").read_bytes()
 
 
+def has_sample(name: str) -> bool:
+    return name in PLAYABLE and (FOLDER / f"{ALIASES.get(name, name)}.wav").is_file()
+
+
 def report_clips() -> list[Clip]:
     return [
         Clip(f"{language}_{style}", language, style, text, sample_file(f"{language}_{style}"))
@@ -89,7 +98,5 @@ class SampleTextToSpeech:
 
 
 def sample_ask_json(system: str, user: str, schema: dict) -> dict:
-    """Fixed hooks for the hooks request. Anything else falls back to plain wording."""
-    if "hooks" not in schema["properties"]:
-        raise ServiceError("Sample mode has no language model.")
+    """The saved hooks. Finding hooks is the only thing the app asks a model for."""
     return {"hooks": [vars(hook) for hook in HOOKS]}

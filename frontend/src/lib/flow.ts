@@ -21,7 +21,7 @@ export const STEPS = [
   { id: 'dump', label: 'Dump' },
   { id: 'hooks', label: 'Hooks' },
   { id: 'record', label: 'Record' },
-  { id: 'fix', label: 'One fix' },
+  { id: 'fix', label: 'Cut!' },
   { id: 'compare', label: 'Retake' },
 ] as const
 

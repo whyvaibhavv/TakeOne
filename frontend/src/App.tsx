@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getFix, getMode, type Dump, type Hook, type Mode, type Take } from './lib/api'
+import { getDirector, getFix, getMode, type DirectorLines, type Dump, type Hook, type Mode, type Take } from './lib/api'
 import { STEPS, currentStep, type Flow } from './lib/flow'
 import { CompareScreen } from './screens/CompareScreen'
 import { DumpScreen } from './screens/DumpScreen'
@@ -20,8 +20,15 @@ function StepList({ current }: { current: Flow['step'] }) {
   )
 }
 
+interface FlowProps {
+  mode: Mode
+  lines: DirectorLines
+  flow: Flow
+  setFlow: (flow: Flow) => void
+}
+
 /** Shows the current screen and decides what comes after it. */
-function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow: (flow: Flow) => void }) {
+function FlowScreens({ mode, lines, flow, setFlow }: FlowProps) {
   const restart = () => setFlow({ step: 'dump' })
   const showHooks = useCallback((dump: Dump) => setFlow({ step: 'hooks', dump }), [setFlow])
 
@@ -59,6 +66,7 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
       return (
         <FixScreen
           mode={mode}
+          lines={lines}
           voiceClip={flow.dump.voice_clip}
           first={flow.first}
           onRetake={() => setFlow({ step: 'record', dump: flow.dump, hook: flow.hook, previous: flow.first })}
@@ -69,6 +77,7 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
       const { dump, hook, second } = flow
       return (
         <CompareScreen
+          lines={lines}
           first={flow.first}
           second={second}
           onNextFix={async () =>
@@ -95,10 +104,17 @@ function useIsReport(): boolean {
 export default function App() {
   const isReport = useIsReport()
   const [mode, setMode] = useState<Mode | 'loading' | 'down'>('loading')
+  const [lines, setLines] = useState<DirectorLines | null>(null)
   const [flow, setFlow] = useState<Flow>({ step: 'dump' })
 
   useEffect(() => {
-    getMode().then(setMode, () => setMode('down'))
+    Promise.all([getMode(), getDirector()]).then(
+      ([currentMode, directorLines]) => {
+        setLines(directorLines)
+        setMode(currentMode)
+      },
+      () => setMode('down'),
+    )
   }, [])
 
   return (
@@ -115,7 +131,8 @@ export default function App() {
           </p>
         )}
         {(mode === 'sample' || mode === 'sarvam') &&
-          (isReport ? <ReportScreen /> : <FlowScreens mode={mode} flow={flow} setFlow={setFlow} />)}
+          lines &&
+          (isReport ? <ReportScreen /> : <FlowScreens mode={mode} lines={lines} flow={flow} setFlow={setFlow} />)}
       </main>
       <footer>
         {mode === 'sample' && (
