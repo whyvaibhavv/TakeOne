@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getFix, getMode, type Dump, type Hook, type Mode, type Take } from './lib/api'
+import { getDirector, getFix, getMode, type DirectorLines, type Dump, type Hook, type Mode, type Take } from './lib/api'
 import { STEPS, currentStep, type Flow } from './lib/flow'
 import { CompareScreen } from './screens/CompareScreen'
 import { DumpScreen } from './screens/DumpScreen'
 import { FixScreen } from './screens/FixScreen'
 import { HooksScreen } from './screens/HooksScreen'
 import { RecordScreen } from './screens/RecordScreen'
+import { ReportScreen } from './screens/ReportScreen'
 
 function StepList({ current }: { current: Flow['step'] }) {
   return (
@@ -19,8 +20,15 @@ function StepList({ current }: { current: Flow['step'] }) {
   )
 }
 
+interface FlowProps {
+  mode: Mode
+  lines: DirectorLines
+  flow: Flow
+  setFlow: (flow: Flow) => void
+}
+
 /** Shows the current screen and decides what comes after it. */
-function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow: (flow: Flow) => void }) {
+function FlowScreens({ mode, lines, flow, setFlow }: FlowProps) {
   const restart = () => setFlow({ step: 'dump' })
   const showHooks = useCallback((dump: Dump) => setFlow({ step: 'hooks', dump }), [setFlow])
 
@@ -36,7 +44,7 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
 
   switch (flow.step) {
     case 'dump':
-      return <DumpScreen mode={mode} onDone={showHooks} />
+      return <DumpScreen mode={mode} lines={lines} onDone={showHooks} />
     case 'hooks':
       return (
         <HooksScreen
@@ -57,6 +65,9 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
     case 'fix':
       return (
         <FixScreen
+          mode={mode}
+          lines={lines}
+          voiceClip={flow.dump.voice_clip}
           first={flow.first}
           onRetake={() => setFlow({ step: 'record', dump: flow.dump, hook: flow.hook, previous: flow.first })}
           onRestart={restart}
@@ -66,6 +77,7 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
       const { dump, hook, second } = flow
       return (
         <CompareScreen
+          lines={lines}
           first={flow.first}
           second={second}
           onNextFix={async () =>
@@ -78,12 +90,31 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
   }
 }
 
+/** The report has its own address, so it can be linked to. */
+function useIsReport(): boolean {
+  const [isReport, setIsReport] = useState(location.hash === '#report')
+  useEffect(() => {
+    const update = () => setIsReport(location.hash === '#report')
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return isReport
+}
+
 export default function App() {
+  const isReport = useIsReport()
   const [mode, setMode] = useState<Mode | 'loading' | 'down'>('loading')
+  const [lines, setLines] = useState<DirectorLines | null>(null)
   const [flow, setFlow] = useState<Flow>({ step: 'dump' })
 
   useEffect(() => {
-    getMode().then(setMode, () => setMode('down'))
+    Promise.all([getMode(), getDirector()]).then(
+      ([currentMode, directorLines]) => {
+        setLines(directorLines)
+        setMode(currentMode)
+      },
+      () => setMode('down'),
+    )
   }, [])
 
   return (
@@ -93,20 +124,25 @@ export default function App() {
         {mode === 'sample' && <span className="badge">Sample mode</span>}
       </header>
       <main>
-        <StepList current={currentStep(flow)} />
+        {!isReport && flow.step !== 'dump' && <StepList current={currentStep(flow)} />}
         {mode === 'down' && (
           <p className="error" role="alert">
             The backend isn't running. Start it, then reload this page.
           </p>
         )}
-        {(mode === 'sample' || mode === 'sarvam') && <FlowScreens mode={mode} flow={flow} setFlow={setFlow} />}
+        {(mode === 'sample' || mode === 'sarvam') &&
+          lines &&
+          (isReport ? <ReportScreen /> : <FlowScreens mode={mode} lines={lines} flow={flow} setFlow={setFlow} />)}
       </main>
-      {mode === 'sample' && (
-        <footer>
-          Sample mode: the ideas, hooks and voices are saved examples. If you record, your pauses and
-          loudness are measured for real, but your words aren't transcribed.
-        </footer>
-      )}
+      <footer>
+        {mode === 'sample' && (
+          <p>
+            Sample mode: the ideas, hooks and voices are saved examples. If you record, your pauses and
+            loudness are measured for real, but your words aren't transcribed.
+          </p>
+        )}
+        <a href={isReport ? '#' : '#report'}>{isReport ? 'Back to your take' : 'How well does the AI voice follow a style?'}</a>
+      </footer>
     </div>
   )
 }

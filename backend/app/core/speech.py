@@ -18,6 +18,13 @@ class ServiceError(RuntimeError):
     """A speech or language call failed. The message is safe to show."""
 
 
+class LimitReached(ServiceError):
+    """Today's paid calls are used up."""
+
+    def __init__(self) -> None:
+        super().__init__("Today's live tries are used up. Reload the page to use sample mode.")
+
+
 @dataclass(frozen=True)
 class Word:
     text: str
@@ -42,3 +49,8 @@ class SpeechToText(Protocol):
 class TextToSpeech(Protocol):
     def perform(self, text: str, style: Style) -> bytes:
         """The line performed in a style, as WAV."""
+
+
+class VoiceCloner(Protocol):
+    def clone(self, text: str, reference: bytes) -> bytes:
+        """The line in the voice heard in the reference clip, as WAV."""

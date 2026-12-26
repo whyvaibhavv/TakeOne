@@ -1,0 +1,38 @@
+/* One family for Hindi and English, so a mixed line looks like one voice.
+   Only the English letters get the width axis, because it would add 470 KB to the Hindi
+   file. The metric overrides centre text in buttons; the font's own leave it too high. */
+@font-face {
+  font-family: 'Anek';
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 40%;
+  src: url('@fontsource-variable/anek-devanagari/files/anek-devanagari-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC;
+}
+
+@font-face {
+  font-family: 'Anek';
+  font-weight: 100 800;
+  font-display: swap;
+  ascent-override: 100%;
+  descent-override: 40%;
+  src: url('@fontsource-variable/anek-devanagari/files/anek-devanagari-devanagari-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+900-97F, U+200C-200D, U+20B9, U+25CC, U+A8FB;
+}
+
+/* Scene headings and names only. It has no Hindi, and no good Hindi typewriter font turned up. */
+@font-face {
+  font-family: 'Courier Prime';
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Courier Prime';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2') format('woff2');
+}

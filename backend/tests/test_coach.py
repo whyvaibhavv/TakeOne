@@ -1,8 +1,10 @@
+import re
 from dataclasses import replace
 
 import pytest
 
-from app.core.coach import PLAIN_ADVICE, find_problems, pick_fix
+from app.core.coach import find_problems, pick_fix
+from app.core.director import FIX_LINES, LINES
 from app.core.hooks import write_hooks
 from app.core.measure import TakeMetrics
 from app.core.speech import ServiceError
@@ -10,12 +12,8 @@ from app.core.speech import ServiceError
 GOOD = TakeMetrics(4.0, 160, 0.3, 1.0, [], 1.5, None)
 
 
-def says(sentence):
-    return lambda system, user, schema: {"sentence": sentence}
-
-
 def test_a_good_take_gets_no_invented_fix():
-    assert pick_fix(GOOD, "line", says("unused")) is None
+    assert pick_fix(GOOD, "line") is None
 
 
 @pytest.mark.parametrize(
@@ -30,8 +28,8 @@ def test_a_good_take_gets_no_invented_fix():
     ],
 )
 def test_each_problem_is_caught_where_it_happened(change, metric, at_s):
-    fix = pick_fix(replace(GOOD, **change), "line", says("Try it again."))
-    assert (fix.metric, fix.at_s, fix.problem) == (metric, at_s, "Try it again.")
+    fix = pick_fix(replace(GOOD, **change), "line")
+    assert (fix.metric, fix.at_s, fix.problem) == (metric, at_s, FIX_LINES[metric].english)
 
 
 def test_worst_problem_comes_first():
@@ -39,17 +37,9 @@ def test_worst_problem_comes_first():
     assert [p.metric for p in find_problems(bad)] == ["pause", "fillers"]
 
 
-def test_wording_with_its_own_number_is_thrown_away():
-    bad = replace(GOOD, longest_pause_s=2.5)
-    assert pick_fix(bad, "line", says("You paused 9 seconds.")).problem == PLAIN_ADVICE["pause"]
-
-
-def test_fix_survives_a_failed_model_call():
-    def broken(system, user, schema):
-        raise ServiceError("down")
-
-    bad = replace(GOOD, longest_pause_s=2.5)
-    assert pick_fix(bad, "line", broken).problem == PLAIN_ADVICE["pause"]
+def test_the_director_never_quotes_a_number():
+    """Numbers come from the measurements, so a written line can't contradict them."""
+    assert not [line for line in LINES.values() if re.search(r"\d", line.say + line.english)]
 
 
 def test_hooks_are_cleaned_and_put_in_order():
@@ -67,3 +57,24 @@ def test_hooks_are_cleaned_and_put_in_order():
 def test_missing_style_is_an_error():
     with pytest.raises(ServiceError):
         write_hooks("note", lambda *_: {"hooks": []})
+
+
+def hooks_saying(*texts):
+    return {"hooks": [{"style": s, "text": t, "point": ""} for s, t in zip(("tired", "hype", "skeptic"), texts)]}
+
+
+def test_repeated_hooks_get_one_more_try():
+    replies = iter([hooks_saying("Same line", "Same line!", "same line."), hooks_saying("One", "Two", "Three")])
+    assert [h.text for h in write_hooks("note", lambda *_: next(replies))] == ["One", "Two", "Three"]
+
+
+def test_hooks_that_stay_repeated_are_refused_after_two_tries():
+    asked = []
+
+    def ask(*request):
+        asked.append(request)
+        return hooks_saying("बस एक", "बस एक।", "Other")
+
+    with pytest.raises(ServiceError):
+        write_hooks("note", ask)
+    assert len(asked) == 2

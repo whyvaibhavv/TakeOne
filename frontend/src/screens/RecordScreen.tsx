@@ -3,6 +3,7 @@ import { getSampleTake, sendTake, type Hook, type Mode, type Take } from '../lib
 import type { Reviewed } from '../lib/flow'
 import { useAction } from '../hooks/useAction'
 import { useRecorder } from '../hooks/useRecorder'
+import { DirectorFace } from '../components/DirectorFace'
 import { RecorderControls } from '../components/RecorderControls'
 import { Screen } from '../components/Screen'
 
@@ -27,8 +28,11 @@ export function RecordScreen({ mode, hook, previous, onDone, onBack }: Props) {
   const resting = state.status === 'idle' && !busy
 
   return (
-    <Screen title={previous ? 'One more time.' : 'Your turn.'} error={error}>
-      <p className="lead">{previous?.reply.fix?.problem ?? 'Read this out loud, the way you would post it.'}</p>
+    <Screen title={previous ? 'Again. From the top.' : 'Quiet on set.'} error={error}>
+      <div className="director director-small">
+        <DirectorFace mood="waiting" />
+        <p className="lead">{previous?.reply.fix?.problem ?? 'Say your line the way you would post it. The director is watching.'}</p>
+      </div>
       <div className="prompter" data-live={state.status === 'recording'}>
         {state.status === 'countdown' ? (
           <p className="count" role="status">
@@ -41,8 +45,8 @@ export function RecordScreen({ mode, hook, previous, onDone, onBack }: Props) {
       <RecorderControls
         state={state}
         maxSeconds={MAX_SECONDS}
-        startLabel={previous ? 'Record the retake' : 'Record'}
-        busyLabel={busy ? 'Listening back…' : null}
+        startLabel={previous ? 'Roll the retake' : 'Roll camera'}
+        busyLabel={busy ? 'Director is watching…' : null}
         onStart={recorder.start}
         onStop={recorder.stop}
       />

@@ -692,22 +692,6 @@ wheels = [
 ]
 
 [[package]]
-name = "sarvamai"
-version = "0.1.52"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-    { name = "pydantic" },
-    { name = "pydantic-core" },
-    { name = "typing-extensions" },
-    { name = "websockets" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/38/5a/c24784bbc524748957dc08874120a37f685230d74c4fa15a4237e2c361ca/sarvamai-0.1.52.tar.gz", hash = "sha256:5360af6b2c6ff482b1747a2842effd9df24d4227a2de38586f0f2e1de4c7be22", size = 358598, upload-time = "2026-12-21T10:40:40.376Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/df/7fc5e1355e0249a12051eaa1fa7bcccda4be33a1d01b710317f8b8bf36d5/sarvamai-0.1.52-py3-none-any.whl", hash = "sha256:810f9d25769ea7261eb4aad6c12fa79d2f68f77a40f35e66b9675fe1c0a6009c", size = 737189, upload-time = "2026-12-21T10:40:38.897Z" },
-]
-
-[[package]]
 name = "starlette"
 version = "1.11.2"
 source = { registry = "https://pypi.org/simple" }
@@ -731,7 +715,6 @@ dependencies = [
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
-    { name = "sarvamai" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -747,7 +730,6 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "python-multipart", specifier = ">=0.0.37" },
-    { name = "sarvamai", specifier = ">=0.1.52" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
 ]
 

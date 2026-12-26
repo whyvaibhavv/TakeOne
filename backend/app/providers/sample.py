@@ -6,10 +6,34 @@ have heard a real recording: anything it can't know is left empty.
 
 from pathlib import Path
 
-from ..core.hooks import Hook
+from ..core.director import LINES
+from ..core.hooks import STYLES, Hook
+from ..core.report import Clip
 from ..core.speech import ServiceError, Style, Transcript, Word
 
 FOLDER = Path(__file__).resolve().parent / "samples"
+
+# The voice test: one line in three languages and three styles.
+TEST_LINES = {
+    "hindi": "बस एक छोटा सा बदलाव और लोग आख़िर तक देखते हैं",
+    "hinglish": "बस एक छोटा सा change और लोग video end तक देखते हैं",
+    "english": "One small change and people watch till the end",
+}
+
+# Sample mode uses some of those clips under its own names.
+ALIASES = {
+    "tired": "hinglish_tired",
+    "hype": "english_hype",
+    "skeptic": "hindi_skeptic",
+    "take_2": "english_hype",
+}
+
+# What the page may ask for by name.
+PLAYABLE = (
+    {"take_1", "take_2"}
+    | {f"{language}_{style}" for language in TEST_LINES for style in STYLES}
+    | {f"director_{cue}" for cue in LINES}
+)
 
 DUMP_TEXT = (
     "I post reels after work and people drop off in the first few seconds. "
@@ -24,10 +48,10 @@ HOOKS = [
 ]
 
 # Both sample takes are the "hype" clip; take 1 has 1.6 s of silence added in the
-# middle. Times were estimated by hand from where the sound starts and stops.
-_FIRST_HALF = [("One", 0.05), ("small", 0.35), ("change,", 0.75)]
+# middle. The times come from a real transcript of each half.
+_FIRST_HALF = [("One", 0.03), ("small", 0.35), ("change", 0.75)]
 _SECOND_HALF = [
-    ("and", 1.50), ("people", 1.65), ("watch", 2.10), ("till", 2.50), ("the", 2.75), ("end", 2.90),
+    ("and", 1.51), ("people", 1.73), ("watch", 2.09), ("till", 2.45), ("the", 2.69), ("end.", 2.87),
 ]  # fmt: skip
 
 
@@ -40,7 +64,19 @@ TAKE_WORDS = {"take_1": _take_words(1.6), "take_2": _take_words(0.0)}
 
 
 def sample_file(name: str) -> bytes:
-    return (FOLDER / f"{name}.wav").read_bytes()
+    return (FOLDER / f"{ALIASES.get(name, name)}.wav").read_bytes()
+
+
+def has_sample(name: str) -> bool:
+    return name in PLAYABLE and (FOLDER / f"{ALIASES.get(name, name)}.wav").is_file()
+
+
+def report_clips() -> list[Clip]:
+    return [
+        Clip(f"{language}_{style}", language, style, text, sample_file(f"{language}_{style}"))
+        for language, text in TEST_LINES.items()
+        for style in STYLES
+    ]
 
 
 class SampleSpeechToText:
@@ -62,7 +98,5 @@ class SampleTextToSpeech:
 
 
 def sample_ask_json(system: str, user: str, schema: dict) -> dict:
-    """Fixed hooks for the hooks request. Anything else falls back to plain wording."""
-    if "hooks" not in schema["properties"]:
-        raise ServiceError("Sample mode has no language model.")
+    """The saved hooks. Finding hooks is the only thing the app asks a model for."""
     return {"hooks": [vars(hook) for hook in HOOKS]}
