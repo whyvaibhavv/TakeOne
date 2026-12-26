@@ -16,6 +16,9 @@ Write 3 different hooks for it, one for each style:
 - skeptic: doubts the usual advice
 The three must open differently and take a different angle. Never repeat the voice
 note's own sentence as a hook: rewrite it the way that person would say it.
+Write the way people talk to a friend, not the way ads or captions read: short everyday
+words, and a natural opener like "yaar" (written यार), "अरे" or "honestly" when it fits.
+In tired and skeptic you may write "... " once, where the person would stop to think.
 Rules: one sentence each, at most 15 words, easy to say aloud. Use only facts from the
 voice note. Keep its language: Hindi, English or a mix. Write Hindi words in Devanagari
 and English words in Latin letters. No emoji, hashtags, brackets or stage directions.
