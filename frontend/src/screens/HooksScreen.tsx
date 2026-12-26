@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { performHook, type Dump, type Hook } from '../lib/api'
+import { STYLE_NAMES } from '../lib/styles'
 import { useAction } from '../hooks/useAction'
 import { Screen } from '../components/Screen'
 
 const MAX_CHARS = 200
-const STYLE_NAMES = { tired: 'Tired', hype: 'Hype', skeptic: 'Skeptic' }
 
 interface CardProps {
   hook: Hook

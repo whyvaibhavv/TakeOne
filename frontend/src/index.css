@@ -158,6 +158,57 @@ footer {
   font-size: 14px;
 }
 
+footer p {
+  margin: 0 0 8px;
+}
+
+footer a {
+  display: inline-block;
+  color: inherit;
+  line-height: 44px;
+}
+
+/* Voice report */
+.lead strong {
+  color: var(--paper);
+}
+
+.report-line {
+  margin-bottom: 32px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.report-line h2,
+.report-line > p {
+  margin: 0 0 12px;
+}
+
+.report-line table {
+  margin-bottom: 16px;
+}
+
+.report-line .players {
+  margin-bottom: 0;
+}
+
+.checks {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li::before {
+  content: '✗ ';
+  color: var(--rec);
+}
+
+.checks li[data-passed='true']::before {
+  content: '✓ ';
+  color: var(--ok);
+}
+
 /* Recording */
 .recorder {
   display: flex;

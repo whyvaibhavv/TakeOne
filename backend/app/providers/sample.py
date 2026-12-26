@@ -6,10 +6,29 @@ have heard a real recording: anything it can't know is left empty.
 
 from pathlib import Path
 
-from ..core.hooks import Hook
+from ..core.hooks import STYLES, Hook
+from ..core.report import Clip
 from ..core.speech import ServiceError, Style, Transcript, Word
 
 FOLDER = Path(__file__).resolve().parent / "samples"
+
+# The voice test: one line in three languages and three styles.
+TEST_LINES = {
+    "hindi": "बस एक छोटा सा बदलाव और लोग आख़िर तक देखते हैं",
+    "hinglish": "बस एक छोटा सा change और लोग video end तक देखते हैं",
+    "english": "One small change and people watch till the end",
+}
+
+# Sample mode uses some of those clips under its own names.
+ALIASES = {
+    "tired": "hinglish_tired",
+    "hype": "english_hype",
+    "skeptic": "hindi_skeptic",
+    "take_2": "english_hype",
+}
+
+# What the page may ask for by name.
+PLAYABLE = {"take_1", "take_2"} | {f"{language}_{style}" for language in TEST_LINES for style in STYLES}
 
 DUMP_TEXT = (
     "I post reels after work and people drop off in the first few seconds. "
@@ -40,7 +59,15 @@ TAKE_WORDS = {"take_1": _take_words(1.6), "take_2": _take_words(0.0)}
 
 
 def sample_file(name: str) -> bytes:
-    return (FOLDER / f"{name}.wav").read_bytes()
+    return (FOLDER / f"{ALIASES.get(name, name)}.wav").read_bytes()
+
+
+def report_clips() -> list[Clip]:
+    return [
+        Clip(f"{language}_{style}", language, style, text, sample_file(f"{language}_{style}"))
+        for language, text in TEST_LINES.items()
+        for style in STYLES
+    ]
 
 
 class SampleSpeechToText:

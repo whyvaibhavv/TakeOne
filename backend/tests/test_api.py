@@ -4,8 +4,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import create_app
+from app.api import LOOP_CALLS, create_app
 from app.core.audio import write_wav
+from app.core.budget import Budget
 from app.providers.sample import HOOKS, SampleSpeechToText, SampleTextToSpeech, sample_ask_json, sample_file
 from app.services import Services, services_from_env
 from app.store import Store
@@ -121,3 +122,41 @@ def test_own_voice_needs_consent_and_is_paid_for_once(voice):
 
 def test_sample_mode_never_offers_a_clone(client):
     assert client.post("/api/dumps", files={"audio": sample_file("take_1")}).json()["voice_clip"] is None
+
+
+class RefusingVoice:
+    def perform(self, text, style):
+        raise AssertionError("a page in sample mode must never reach the live voice")
+
+
+def test_when_calls_run_low_new_ideas_move_to_sample_mode():
+    budget = Budget(LOOP_CALLS)
+    live = Services("sarvam", SampleSpeechToText(), RefusingVoice(), sample_ask_json, budget=budget)
+    client = TestClient(create_app(live, Store()))
+    dump = {"files": {"audio": sample_file("take_1")}}
+    assert client.get("/api/health").json()["mode"] == "sarvam"
+
+    budget.spend()
+    assert client.get("/api/health").json()["mode"] == "sample"
+    refused = client.post("/api/dumps", **dump)
+    assert refused.status_code == 429 and "sample mode" in refused.json()["detail"]
+    sample = {"X-Mode": "sample"}
+    assert client.post("/api/dumps", headers=sample, **dump).status_code == 200
+    line = {"text": HYPE.text, "style": HYPE.style}
+    assert client.post("/api/performances", headers=sample, json=line).status_code == 200
+
+
+def test_live_mode_only_needs_a_key(monkeypatch):
+    for name in ("TTS_MODEL", "TTS_VOICE", "DAILY_CALL_LIMIT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SPEECH_MODE", "sarvam")
+    monkeypatch.setenv("SARVAM_API_KEY", "present")
+    assert services_from_env().tts.voice is None
+
+
+def test_report_covers_every_clip_and_they_all_play(client):
+    report = client.get("/api/report").json()
+    clips = [clip for line in report["lines"] for clip in line["clips"]]
+    assert len(clips) == 9 and report["total"] == 6
+    assert all(client.get(f"/api/samples/{clip['name']}").status_code == 200 for clip in clips)
+    assert client.get("/api/samples/sample.py").status_code == 404

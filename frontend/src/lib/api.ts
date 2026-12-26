@@ -45,8 +45,24 @@ export interface FixReply {
   audio_url: string | null
 }
 
-async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(path, init).catch(() => {
+export interface Report {
+  passed: number
+  total: number
+  lines: {
+    language: string
+    text: string
+    clips: { name: string; style: Style; words_per_min: number; longest_pause_s: number }[]
+    checks: { tired_slowest: boolean; hype_fastest: boolean }
+  }[]
+}
+
+/** The mode this page is showing. Sent along, so the server never mixes the two. */
+let pageMode: Mode | null = null
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  if (pageMode) headers.set('X-Mode', pageMode)
+  const response = await fetch(path, { ...init, headers }).catch(() => {
     throw new Error("Can't reach the backend. Is it running?")
   })
   if (response.ok) return response
@@ -61,7 +77,9 @@ function form(fields: Record<string, string | Blob>): RequestInit {
 }
 
 export async function getMode(): Promise<Mode> {
-  return (await (await request('/api/health')).json()).mode
+  const { mode } = await (await request('/api/health')).json()
+  pageMode = mode
+  return mode
 }
 
 export async function sendDump(audio: Blob): Promise<Dump> {
@@ -92,5 +110,13 @@ export async function getFix(takeId: string): Promise<FixReply> {
 }
 
 export async function getSampleTake(name: 'take_1' | 'take_2'): Promise<Blob> {
-  return (await request(`/api/samples/${name}`)).blob()
+  return (await request(sampleUrl(name))).blob()
+}
+
+export function sampleUrl(name: string): string {
+  return `/api/samples/${name}`
+}
+
+export async function getReport(): Promise<Report> {
+  return (await request('/api/report')).json()
 }

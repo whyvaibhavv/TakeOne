@@ -6,6 +6,7 @@ import { DumpScreen } from './screens/DumpScreen'
 import { FixScreen } from './screens/FixScreen'
 import { HooksScreen } from './screens/HooksScreen'
 import { RecordScreen } from './screens/RecordScreen'
+import { ReportScreen } from './screens/ReportScreen'
 
 function StepList({ current }: { current: Flow['step'] }) {
   return (
@@ -80,7 +81,19 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
   }
 }
 
+/** The report has its own address, so it can be linked to. */
+function useIsReport(): boolean {
+  const [isReport, setIsReport] = useState(location.hash === '#report')
+  useEffect(() => {
+    const update = () => setIsReport(location.hash === '#report')
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return isReport
+}
+
 export default function App() {
+  const isReport = useIsReport()
   const [mode, setMode] = useState<Mode | 'loading' | 'down'>('loading')
   const [flow, setFlow] = useState<Flow>({ step: 'dump' })
 
@@ -95,20 +108,24 @@ export default function App() {
         {mode === 'sample' && <span className="badge">Sample mode</span>}
       </header>
       <main>
-        <StepList current={currentStep(flow)} />
+        {!isReport && <StepList current={currentStep(flow)} />}
         {mode === 'down' && (
           <p className="error" role="alert">
             The backend isn't running. Start it, then reload this page.
           </p>
         )}
-        {(mode === 'sample' || mode === 'sarvam') && <FlowScreens mode={mode} flow={flow} setFlow={setFlow} />}
+        {(mode === 'sample' || mode === 'sarvam') &&
+          (isReport ? <ReportScreen /> : <FlowScreens mode={mode} flow={flow} setFlow={setFlow} />)}
       </main>
-      {mode === 'sample' && (
-        <footer>
-          Sample mode: the ideas, hooks and voices are saved examples. If you record, your pauses and
-          loudness are measured for real, but your words aren't transcribed.
-        </footer>
-      )}
+      <footer>
+        {mode === 'sample' && (
+          <p>
+            Sample mode: the ideas, hooks and voices are saved examples. If you record, your pauses and
+            loudness are measured for real, but your words aren't transcribed.
+          </p>
+        )}
+        <a href={isReport ? '#' : '#report'}>{isReport ? 'Back to your take' : 'How well does the AI voice follow a style?'}</a>
+      </footer>
     </div>
   )
 }
