@@ -67,7 +67,7 @@ def timed_words(items: list[dict], offset_s: float) -> list[Word]:
 
 
 class Sarvam:
-    """Implements SpeechToText and TextToSpeech, and provides ask_json."""
+    """Implements SpeechToText, TextToSpeech and VoiceCloner, and provides ask_json."""
 
     def __init__(self, api_key: str, voice: Voice, transport: httpx.BaseTransport | None = None):
         self.voice = voice
@@ -125,6 +125,21 @@ class Sarvam:
             },
         )
         return base64.b64decode(reply["audios"][0])
+
+    def clone(self, text: str, reference: bytes) -> bytes:
+        """The clip goes along with the request, so no saved voice is created."""
+        line = clean_line(text)
+        reply = self._post(
+            "/voices/clone",
+            data={
+                "text": line,
+                "language_code": language_of(line),
+                "output_audio_codec": "wav",
+                "remove_background_noise": "true",  # we record with the browser's cleanup off
+            },
+            files={"ref_audio": ("reference.wav", reference, "audio/wav")},
+        )
+        return base64.b64decode(reply["audio_b64"])
 
     def ask_json(self, system: str, user: str, schema: dict) -> dict:
         reply = self._post(

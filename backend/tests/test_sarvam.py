@@ -53,6 +53,20 @@ def test_long_audio_is_split_and_times_are_shifted():
     assert 24 < result.words[2].start_s < 31
 
 
+def test_clone_sends_the_clip_and_never_the_voice_model():
+    sent = []
+
+    def handler(request):
+        sent.append((request.url.path, request.content))
+        return httpx.Response(200, json={"audio_b64": base64.b64encode(b"mine").decode()})
+
+    assert client_for(handler).clone("[SIGH] One change", b"my clip") == b"mine"
+    path, body = sent[0]
+    assert path == "/voices/clone"
+    assert b"my clip" in body and b"One change" in body and b"en-IN" in body
+    assert b"SIGH" not in body and SECRET_MODEL.encode() not in body
+
+
 def test_errors_never_show_the_model_name():
     client = client_for(lambda _: httpx.Response(422, text="Foo v9 Max is not enabled"))
     with pytest.raises(ServiceError) as error:

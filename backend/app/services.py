@@ -3,7 +3,7 @@
 import os
 from dataclasses import dataclass
 
-from .core.speech import AskJson, SpeechToText, TextToSpeech
+from .core.speech import AskJson, SpeechToText, TextToSpeech, VoiceCloner
 from .providers.sample import SampleSpeechToText, SampleTextToSpeech, sample_ask_json
 from .providers.sarvam import Sarvam, Voice
 
@@ -14,6 +14,7 @@ class Services:
     stt: SpeechToText
     tts: TextToSpeech
     ask_json: AskJson
+    cloner: VoiceCloner | None = None  # sample mode has nothing to clone with
 
 
 def services_from_env() -> Services:
@@ -28,4 +29,4 @@ def services_from_env() -> Services:
     if missing:
         raise RuntimeError(f"SPEECH_MODE=sarvam needs {', '.join(missing)} in .env")
     sarvam = Sarvam(os.environ["SARVAM_API_KEY"], Voice(os.environ["TTS_MODEL"], os.environ["TTS_VOICE"]))
-    return Services(mode, sarvam, sarvam, sarvam.ask_json)
+    return Services(mode, sarvam, sarvam, sarvam.ask_json, cloner=sarvam)

@@ -336,6 +336,32 @@ figure button {
   margin-top: 12px;
 }
 
+.own-voice {
+  max-width: 40em;
+  margin: 0 0 32px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.own-voice label {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.own-voice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--rec);
+}
+
+section > figure {
+  margin-bottom: 32px;
+}
+
 section > audio {
   margin-bottom: 32px;
 }

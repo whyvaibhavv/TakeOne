@@ -25,6 +25,8 @@ class Store:
     def __init__(self) -> None:
         self.takes: dict[str, Take] = {}
         self.performances: dict[tuple[str, Style], str] = {}  # saves paying twice for a line
+        self.voice_clips: dict[str, bytes] = {}  # only used if the speaker agrees to a clone
+        self.clones: dict[tuple[str, str], str] = {}  # (line, voice clip) -> audio
         self._folder = TemporaryDirectory(prefix="takeone-")
         self._audio: dict[str, Path] = {}
 
@@ -34,6 +36,12 @@ class Store:
         path.write_bytes(wav)
         self._audio[audio_id] = path
         return audio_id
+
+    def add_voice_clip(self, wav: bytes) -> str:
+        """Kept apart from other audio, so it can't be fetched from the server."""
+        clip_id = uuid4().hex
+        self.voice_clips[clip_id] = wav
+        return clip_id
 
     def audio_path(self, audio_id: str) -> Path | None:
         """Looked up, never built from the request, so an ID can't be used as a path."""

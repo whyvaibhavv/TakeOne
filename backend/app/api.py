@@ -10,6 +10,7 @@ from .core.audio import BadAudio, read_wav
 from .core.coach import find_problems, pick_fix
 from .core.hooks import MAX_HOOK_CHARS, clean_line, write_hooks
 from .core.measure import measure
+from .core.reference import pick_reference
 from .core.speech import ServiceError, Style
 from .providers.sample import sample_file
 from .services import Services, services_from_env
@@ -24,6 +25,11 @@ Line = Annotated[str, Field(min_length=1, max_length=MAX_HOOK_CHARS)]
 class PerformanceRequest(BaseModel):
     text: Line
     style: Style
+
+
+class OwnVoiceRequest(BaseModel):
+    voice_clip: str
+    consent: Literal[True]  # anything else is refused before we touch the clip
 
 
 def read_upload(upload: UploadFile) -> bytes:
@@ -64,10 +70,17 @@ def create_app(services: Services, store: Store) -> FastAPI:
 
     @app.post("/api/dumps")
     def create_dump(audio: Annotated[UploadFile, File()]) -> dict:
-        transcript = services.stt.transcribe(read_upload(audio)).text
+        wav = read_upload(audio)
+        transcript = services.stt.transcribe(wav).text
         if not transcript:
             raise BadAudio("We couldn't make out any words. Try again, a bit closer to the mic.")
-        return {"transcript": transcript, "hooks": write_hooks(transcript, services.ask_json)}
+        hooks = write_hooks(transcript, services.ask_json)
+        clip = pick_reference(wav) if services.cloner else None
+        return {
+            "transcript": transcript,
+            "hooks": hooks,
+            "voice_clip": store.add_voice_clip(clip) if clip else None,
+        }
 
     @app.post("/api/performances")
     def create_performance(request: PerformanceRequest) -> dict[str, str]:
@@ -106,6 +119,17 @@ def create_app(services: Services, store: Store) -> FastAPI:
         except ServiceError:
             example = None  # the advice is still useful without the example
         return {"fix": take.fix, "audio_url": example}
+
+    @app.post("/api/takes/{take_id}/own-voice")
+    def own_voice(take_id: str, request: OwnVoiceRequest) -> dict[str, str]:
+        """The take's line in the speaker's own voice. Only runs when they ask for it."""
+        take, clip = store.takes.get(take_id), store.voice_clips.get(request.voice_clip)
+        if take is None or clip is None or services.cloner is None:
+            raise HTTPException(404, "We don't have your voice note any more. Start a new idea to try this.")
+        key = (take.script, request.voice_clip)
+        if key not in store.clones:
+            store.clones[key] = store.save_audio(services.cloner.clone(take.script, clip))
+        return {"audio_url": audio_url(store.clones[key])}
 
     @app.get("/api/audio/{audio_id}")
     def get_audio(audio_id: str) -> FileResponse:

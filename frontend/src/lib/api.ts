@@ -13,6 +13,7 @@ export interface Hook {
 export interface Dump {
   transcript: string
   hooks: Hook[]
+  voice_clip: string | null // null when the voice note can't be used for a clone
 }
 
 export interface Metrics {
@@ -67,13 +68,18 @@ export async function sendDump(audio: Blob): Promise<Dump> {
   return (await request('/api/dumps', form({ audio }))).json()
 }
 
+function json(body: object): RequestInit {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+}
+
 export async function performHook(text: string, style: Style): Promise<string> {
-  const init = {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, style }),
-  }
-  return (await (await request('/api/performances', init)).json()).audio_url
+  return (await (await request('/api/performances', json({ text, style }))).json()).audio_url
+}
+
+/** Only call this after the speaker has agreed to it. */
+export async function performInOwnVoice(takeId: string, voiceClip: string): Promise<string> {
+  const init = json({ voice_clip: voiceClip, consent: true })
+  return (await (await request(`/api/takes/${takeId}/own-voice`, init)).json()).audio_url
 }
 
 export async function sendTake(audio: Blob, hook: Hook): Promise<Take> {

@@ -57,6 +57,8 @@ function FlowScreens({ mode, flow, setFlow }: { mode: Mode; flow: Flow; setFlow:
     case 'fix':
       return (
         <FixScreen
+          mode={mode}
+          voiceClip={flow.dump.voice_clip}
           first={flow.first}
           onRetake={() => setFlow({ step: 'record', dump: flow.dump, hook: flow.hook, previous: flow.first })}
           onRestart={restart}

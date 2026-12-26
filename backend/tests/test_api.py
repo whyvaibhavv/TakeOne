@@ -88,3 +88,36 @@ def test_sample_mode_is_the_default(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "present")
     monkeypatch.delenv("SPEECH_MODE", raising=False)
     assert services_from_env().mode == "sample"
+
+
+class FakeCloner:
+    calls = 0
+
+    def clone(self, text, reference):
+        self.calls += 1
+        return b"my voice"
+
+
+def test_own_voice_needs_consent_and_is_paid_for_once(voice):
+    cloner = FakeCloner()
+    services = Services("sarvam", SampleSpeechToText(), voice, sample_ask_json, cloner)
+    client = TestClient(create_app(services, Store()))
+    t = np.arange(13 * 16000) / 16000
+    note = write_wav(0.3 * np.sin(2 * np.pi * 200 * t) * (t % 0.6 < 0.5), 16000)
+    clip = client.post("/api/dumps", files={"audio": note}).json()["voice_clip"]
+    take = send_take(client, sample_file("take_1")).json()["id"]
+    url = f"/api/takes/{take}/own-voice"
+
+    assert client.post(url, json={"voice_clip": clip}).status_code == 422
+    assert client.post(url, json={"voice_clip": clip, "consent": False}).status_code == 422
+    assert client.get(f"/api/audio/{clip}").status_code == 404
+    assert cloner.calls == 0
+
+    replies = [client.post(url, json={"voice_clip": clip, "consent": True}).json() for _ in range(2)]
+    assert replies[0] == replies[1] and cloner.calls == 1
+    assert client.get(replies[0]["audio_url"]).content == b"my voice"
+    assert client.post(url, json={"voice_clip": "nope", "consent": True}).status_code == 404
+
+
+def test_sample_mode_never_offers_a_clone(client):
+    assert client.post("/api/dumps", files={"audio": sample_file("take_1")}).json()["voice_clip"] is None

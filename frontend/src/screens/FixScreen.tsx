@@ -1,15 +1,19 @@
 import { useRef } from 'react'
+import type { Mode } from '../lib/api'
 import type { Reviewed } from '../lib/flow'
 import { HAS_MOMENT, ROWS } from '../lib/metrics'
+import { OwnVoice } from '../components/OwnVoice'
 import { Screen } from '../components/Screen'
 
 interface Props {
+  mode: Mode
+  voiceClip: string | null
   first: Reviewed
   onRetake: () => void
   onRestart: () => void
 }
 
-export function FixScreen({ first, onRetake, onRestart }: Props) {
+export function FixScreen({ mode, voiceClip, first, onRetake, onRestart }: Props) {
   const player = useRef<HTMLAudioElement>(null)
   const { take, reply } = first
   const { fix } = reply
@@ -58,6 +62,7 @@ export function FixScreen({ first, onRetake, onRestart }: Props) {
           </figure>
         )}
       </div>
+      {mode === 'sarvam' && <OwnVoice key={take.id} takeId={take.id} voiceClip={voiceClip} />}
       <div className="actions">
         <button className="primary" onClick={onRetake}>
           Retake it

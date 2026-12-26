@@ -42,3 +42,8 @@ class SpeechToText(Protocol):
 class TextToSpeech(Protocol):
     def perform(self, text: str, style: Style) -> bytes:
         """The line performed in a style, as WAV."""
+
+
+class VoiceCloner(Protocol):
+    def clone(self, text: str, reference: bytes) -> bytes:
+        """The line in the voice heard in the reference clip, as WAV."""
