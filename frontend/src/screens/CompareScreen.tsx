@@ -24,14 +24,14 @@ interface Props {
 export function CompareScreen({ lines, first, second, onNextFix, onRestart }: Props) {
   const { busy, error, run } = useAction()
   const metric = first.reply.fix?.metric
-  const verdict = metric && judge(metric, first.take, second)
+  const verdict = metric ? judge(metric, first.take, second) : 'unknown'
   const asked = metric && ROWS.find(({ ids }) => ids.includes(metric))
-  const happy = !verdict || verdict === 'fixed'
+  const happy = verdict === 'fixed'
   const more = second.problems.length > 0
 
   return (
-    <Screen title={verdict ? TITLES[verdict] : 'Two takes.'} error={error}>
-      <Director mood={happy ? 'pleased' : 'strict'} line={lines[verdict ?? 'clean']} />
+    <Screen title={TITLES[verdict]} error={error}>
+      <Director mood={happy ? 'pleased' : 'strict'} line={lines[verdict]} />
       {asked && verdict !== 'unknown' && (
         <p className="change" data-verdict={verdict}>
           <span>{asked.label}</span>
@@ -74,7 +74,7 @@ export function CompareScreen({ lines, first, second, onNextFix, onRestart }: Pr
       <div className="actions">
         {more && (
           <button className="primary" disabled={busy} onClick={() => run(onNextFix)}>
-            {busy ? 'Director is watching…' : happy ? 'Any more notes?' : 'What now, director?'}
+            {busy ? 'Director is watching…' : 'What now, director?'}
           </button>
         )}
         <button className={more ? '' : 'primary'} onClick={onRestart}>

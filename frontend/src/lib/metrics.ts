@@ -46,11 +46,11 @@ function badness(metric: MetricId, m: Metrics): number | null {
   }
 }
 
-/** Did the one thing we asked for get better? Never claims more than was measured. */
+/** Did the one thing we asked for get better? Fixing it but breaking something else is only "closer", so he never says "keep it" about a take with a problem. */
 export function judge(metric: MetricId, before: Take, after: Take): Verdict {
   const was = badness(metric, before.metrics)
   const is = badness(metric, after.metrics)
   if (was === null || is === null) return 'unknown'
-  if (!after.problems.includes(metric)) return 'fixed'
+  if (!after.problems.includes(metric)) return after.problems.length ? 'closer' : 'fixed'
   return is < was ? 'closer' : 'same'
 }

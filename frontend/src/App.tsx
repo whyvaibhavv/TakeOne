@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getDirector, getFix, getMode, type DirectorLines, type Dump, type Hook, type Mode, type Take } from './lib/api'
-import { STEPS, currentStep, type Flow } from './lib/flow'
+import { STEPS, currentStep, orderToCheck, type Flow } from './lib/flow'
 import { CompareScreen } from './screens/CompareScreen'
 import { DumpScreen } from './screens/DumpScreen'
 import { FixScreen } from './screens/FixScreen'
@@ -69,7 +69,7 @@ function FlowScreens({ mode, lines, flow, setFlow }: FlowProps) {
           lines={lines}
           voiceClip={flow.dump.voice_clip}
           first={flow.first}
-          onRetake={() => setFlow({ step: 'record', dump: flow.dump, hook: flow.hook, previous: flow.first })}
+          onRetake={() => setFlow({ step: 'record', dump: flow.dump, hook: flow.hook, previous: orderToCheck(flow.first) })}
           onRestart={restart}
         />
       )
