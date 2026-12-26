@@ -1,15 +1,19 @@
 :root {
-  --ink: #16130f;
-  --line: #3a342c;
-  --paper: #f6efe4;
-  --muted: #b3a898;
-  --rec: #ff5a3c;
-  --ok: #7ccf9a;
+  --set: #14205e; /* the background */
+  --line: #3f4d9c;
+  --paper: #fff;
+  --muted: #c3cbf5;
+  --dark: #14183a;
+  --director: #ffd23f; /* his yellow, also used for the one thing to press */
+  --cut: #ff4a2e; /* only ever means he called cut */
+  --alert: #ffa793;
+  --ok: #8fe3b0;
 
   color-scheme: dark;
   color: var(--paper);
-  background: var(--ink);
+  background: var(--set);
   font: 18px/1.5 system-ui, sans-serif;
+  transition: background 500ms;
 }
 
 * {
@@ -47,7 +51,7 @@ header {
   height: 10px;
   margin-right: 10px;
   border-radius: 50%;
-  background: var(--rec);
+  background: var(--director);
 }
 
 main {
@@ -73,7 +77,7 @@ main {
 
 .steps [aria-current] {
   color: var(--paper);
-  border-color: var(--rec);
+  border-color: var(--director);
 }
 
 h1 {
@@ -110,9 +114,9 @@ button {
 }
 
 button.primary {
-  border-color: var(--rec);
-  background: var(--rec);
-  color: var(--ink);
+  border-color: var(--director);
+  background: var(--director);
+  color: var(--dark);
 }
 
 button:disabled {
@@ -150,7 +154,7 @@ button.link:hover {
 
 .error {
   margin: 20px 0 0;
-  color: var(--rec);
+  color: var(--alert);
 }
 
 footer {
@@ -166,6 +170,217 @@ footer a {
   display: inline-block;
   color: inherit;
   line-height: 44px;
+}
+
+/* Landing: the lights are on. Everything after it happens on a darker set. */
+:root:has(.landing) {
+  --set: #2443d8;
+  --muted: #dde3ff;
+  --line: #90a1f4;
+}
+
+:root:has(.landing) .page {
+  max-width: 1240px;
+}
+
+:root:has(.landing) main {
+  padding: 24px 0;
+}
+
+.landing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 48px 64px;
+}
+
+.landing h1 {
+  font-size: clamp(46px, 6.2vw, 86px);
+}
+
+.landing .lead {
+  max-width: 27em;
+  margin: 24px 0 28px;
+}
+
+.landing .primary {
+  min-height: 60px;
+  padding: 0 34px;
+  font-size: 20px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.moods p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.moods button {
+  padding: 0 20px;
+  border: 2px solid var(--paper);
+}
+
+.moods [data-playing='true'] {
+  background: var(--paper);
+  color: var(--dark);
+}
+
+/* The script page */
+.scene {
+  position: relative;
+  margin-top: 72px;
+  padding: 44px 48px 56px;
+  background: #fff;
+  color: var(--dark);
+  box-shadow: 0 24px 60px #0a175c88;
+  font: 18px/1.4 'Courier Prime', Courier, monospace;
+}
+
+.scene p {
+  margin: 0;
+  text-align: center;
+}
+
+.scene h2 {
+  margin: 0 0 18px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.scene .spoken {
+  max-width: 24em;
+  margin: 0 auto;
+}
+
+.scene .meaning,
+.scene .spoken:last-child {
+  margin-bottom: 18px;
+}
+
+.scene .meaning {
+  margin-top: 2px;
+  color: #5a6080;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+.scene mark {
+  background: #ffe58a;
+  color: inherit;
+}
+
+.scene .cut,
+.scene .good {
+  font-weight: 700;
+}
+
+.scene .cut {
+  color: #cc2710;
+}
+
+.scene .good {
+  color: #0d7a45;
+}
+
+.scene [data-seen] {
+  transition: opacity 160ms;
+}
+
+.scene [data-seen='false'] {
+  opacity: 0;
+}
+
+.scene-director {
+  position: absolute;
+  top: -112px;
+  right: -16px;
+  width: 220px;
+  transform: rotate(6deg);
+  transform-origin: 90% 60%;
+  transition: transform 180ms cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+.scene[data-beat='cut'] .scene-director {
+  transform: rotate(-4deg) scale(1.14);
+}
+
+.scene .replay {
+  position: absolute;
+  bottom: 6px;
+  left: 48px;
+  color: #5a6080;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.scene .replay:hover {
+  color: var(--dark);
+}
+
+@media (max-width: 860px) {
+  /* The scene comes before the voice buttons, so its ending fits on the first screen. */
+  .landing {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .pitch {
+    display: contents;
+  }
+
+  .landing .moods {
+    order: 1;
+  }
+
+  .landing .lead {
+    margin: 14px 0 18px;
+    font-size: 18px;
+  }
+
+  .moods {
+    margin-top: 32px;
+  }
+
+  .scene {
+    margin-top: 56px;
+    padding: 18px 18px 48px;
+    font-size: 15px;
+  }
+
+  .scene h2,
+  .scene .meaning,
+  .scene .spoken:last-child {
+    margin-bottom: 10px;
+  }
+
+  .scene .meaning {
+    font-size: 13px;
+  }
+
+  .scene-director {
+    top: -58px;
+    right: -4px;
+    width: 112px;
+  }
+
+  .scene .replay {
+    left: 18px;
+  }
 }
 
 /* Voice report */
@@ -201,7 +416,7 @@ footer a {
 
 .checks li::before {
   content: '✗ ';
-  color: var(--rec);
+  color: var(--alert);
 }
 
 .checks li[data-passed='true']::before {
@@ -259,7 +474,7 @@ footer a {
 }
 
 .prompter[data-live='true'] {
-  border-color: var(--rec);
+  border-color: var(--director);
 }
 
 .prompter p {
@@ -270,7 +485,7 @@ footer a {
 }
 
 .prompter .count {
-  color: var(--rec);
+  color: var(--director);
   font-size: 88px;
   line-height: 1;
   text-align: center;
@@ -308,7 +523,7 @@ footer a {
   padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: #211d18;
+  background: #1e2c74;
   color: inherit;
   font: inherit;
   font-size: 20px;
@@ -382,32 +597,50 @@ details p {
   overflow: visible;
 }
 
-.face-board,
-.face-stick rect {
-  fill: var(--paper);
-}
-
-.face[data-mood='strict'] .face-board {
-  fill: var(--rec);
+/* `color` is his skin, so the board, stick and eyelids change together. */
+.face {
+  color: var(--director);
+  fill: currentColor;
 }
 
 .face-stick path,
-.face-pupils,
 .face-mouth {
-  fill: var(--ink);
+  fill: var(--dark);
+}
+
+.face-pupils {
+  fill: var(--dark);
+  transform: var(--look, none);
 }
 
 .face-eyes {
   fill: #fff;
-  stroke: var(--ink);
+  stroke: var(--dark);
+  stroke-width: 3;
+}
+
+.face-lids {
+  stroke: var(--dark);
   stroke-width: 3;
 }
 
 .face-line {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--dark);
   stroke-width: 9;
   stroke-linecap: round;
+}
+
+/* He flashes red, then goes back to being unimpressed. */
+.face[data-mood='strict'] {
+  animation: flash 2400ms;
+}
+
+@keyframes flash {
+  0%,
+  75% {
+    color: var(--cut);
+  }
 }
 
 .face-stick {
@@ -476,7 +709,7 @@ details > table {
 }
 
 .fact strong {
-  color: var(--rec);
+  color: var(--director);
 }
 
 .players {
@@ -519,7 +752,7 @@ figure button {
   width: 24px;
   height: 24px;
   margin: 0;
-  accent-color: var(--rec);
+  accent-color: var(--director);
 }
 
 section > figure {
@@ -573,6 +806,16 @@ tr[data-verdict='fixed'] td:last-child {
 @media (prefers-reduced-motion: reduce) {
   .face * {
     animation: none !important;
+  }
+
+  .face[data-mood='strict'] {
+    color: var(--cut);
+    animation: none;
+  }
+
+  :root,
+  .scene * {
+    transition: none;
   }
 
   .level span {

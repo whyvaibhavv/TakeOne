@@ -44,7 +44,7 @@ function FlowScreens({ mode, lines, flow, setFlow }: FlowProps) {
 
   switch (flow.step) {
     case 'dump':
-      return <DumpScreen mode={mode} onDone={showHooks} />
+      return <DumpScreen mode={mode} lines={lines} onDone={showHooks} />
     case 'hooks':
       return (
         <HooksScreen
@@ -124,7 +124,7 @@ export default function App() {
         {mode === 'sample' && <span className="badge">Sample mode</span>}
       </header>
       <main>
-        {!isReport && <StepList current={currentStep(flow)} />}
+        {!isReport && flow.step !== 'dump' && <StepList current={currentStep(flow)} />}
         {mode === 'down' && (
           <p className="error" role="alert">
             The backend isn't running. Start it, then reload this page.

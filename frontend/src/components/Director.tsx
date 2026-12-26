@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DirectorLine } from '../lib/api'
+import { clap } from '../lib/clap'
 import { DirectorFace, type Mood } from './DirectorFace'
+
+const CLAP_MS = 350 // let the snap land before he speaks
 
 interface Props {
   mood: Mood
@@ -13,8 +16,10 @@ export function Director({ mood, line }: Props) {
   const [talking, setTalking] = useState(false)
 
   useEffect(() => {
-    player.current?.play().catch(() => {})
-  }, [])
+    if (mood === 'strict') clap()
+    const start = setTimeout(() => player.current?.play().catch(() => {}), mood === 'strict' ? CLAP_MS : 0)
+    return () => clearTimeout(start)
+  }, [mood])
 
   function sayAgain() {
     if (!player.current) return
