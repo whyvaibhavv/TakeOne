@@ -8,15 +8,15 @@ import numpy as np
 import pytest
 
 from app.core.audio import write_wav
-from app.core.speech import ServiceError
+from app.core.budget import Budget
+from app.core.speech import LimitReached, ServiceError
 from app.providers import sarvam
 
 SECRET_MODEL = "foo:v9-max"
 
 
-def client_for(handler) -> sarvam.Sarvam:
-    voice = sarvam.Voice(SECRET_MODEL, "someone")
-    return sarvam.Sarvam("key", voice, transport=httpx.MockTransport(handler))
+def client_for(handler, voice=sarvam.Voice(SECRET_MODEL, "someone"), calls=100) -> sarvam.Sarvam:
+    return sarvam.Sarvam("key", voice, Budget(calls), transport=httpx.MockTransport(handler))
 
 
 def noise(seconds: float) -> bytes:
@@ -70,7 +70,7 @@ def test_clone_sends_the_clip_and_never_the_voice_model():
 def test_errors_never_show_the_model_name():
     client = client_for(lambda _: httpx.Response(422, text="Foo v9 Max is not enabled"))
     with pytest.raises(ServiceError) as error:
-        client.perform("hello", "hype")
+        client.ask_json("s", "u", {})
     assert "[TTS model] is not enabled" in str(error.value)
 
 
@@ -93,3 +93,35 @@ def test_unreadable_model_reply_is_a_service_error():
     reply = {"choices": [{"message": {"content": "not json"}}]}
     with pytest.raises(ServiceError):
         client_for(lambda _: httpx.Response(200, json=reply)).ask_json("s", "u", {})
+
+
+def refuses_the_latest_voice(sent):
+    def handler(request):
+        sent.append(json.loads(request.content))
+        if sent[-1]["model"] == SECRET_MODEL:
+            return httpx.Response(422, text="Foo v9 Max is not enabled")
+        return httpx.Response(200, json={"audios": [base64.b64encode(b"public").decode()]})
+
+    return handler
+
+
+def test_public_voice_steps_in_without_tags(caplog):
+    sent = []
+    assert client_for(refuses_the_latest_voice(sent)).perform("One change", "tired") == b"public"
+    assert sent[1]["model"] == sarvam.PUBLIC_VOICE.model
+    assert (sent[1]["text"], sent[1]["pace"]) == ("One change.", 0.85)
+    assert "Using the public voice" in caplog.text and "v9" not in caplog.text.lower()
+
+
+def test_without_a_latest_voice_the_public_one_is_used_directly():
+    sent = []
+    assert client_for(refuses_the_latest_voice(sent), voice=None).perform("One change", "hype") == b"public"
+    assert len(sent) == 1
+
+
+def test_calls_stop_at_the_daily_limit():
+    sent = []
+    client = client_for(refuses_the_latest_voice(sent), calls=1)
+    with pytest.raises(LimitReached):
+        client.perform("One change", "hype")
+    assert len(sent) == 1

@@ -18,6 +18,13 @@ class ServiceError(RuntimeError):
     """A speech or language call failed. The message is safe to show."""
 
 
+class LimitReached(ServiceError):
+    """Today's paid calls are used up."""
+
+    def __init__(self) -> None:
+        super().__init__("Today's live tries are used up. Reload the page to use sample mode.")
+
+
 @dataclass(frozen=True)
 class Word:
     text: str
