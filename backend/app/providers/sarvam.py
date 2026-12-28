@@ -171,7 +171,9 @@ class Sarvam:
         )
         return base64.b64decode(reply["audio_b64"])
 
-    def ask_json(self, system: str, user: str, schema: dict) -> dict:
+    def ask_json(self, system: str, user: str, schema: dict, **options) -> dict:
+        """`options` replace the settings below, so the eval can try other models on the
+        exact request the app sends."""
         reply = self._post(
             "/v2/chat/completions",
             json={
@@ -186,7 +188,8 @@ class Sarvam:
                     "type": "json_schema",
                     "json_schema": {"name": "reply", "schema": schema, "strict": True},
                 },
-            },
+            }
+            | options,
         )
         try:
             return json.loads(reply["choices"][0]["message"]["content"])

@@ -17,6 +17,11 @@ export type Flow =
   | { step: 'fix'; dump: Dump; hook: Hook; first: Reviewed }
   | { step: 'compare'; dump: Dump; hook: Hook; first: Reviewed; second: Take }
 
+/** A retake is judged against the order it was given. A clean take got no order, so whatever comes next is a fresh take. */
+export function orderToCheck(first: Reviewed): Reviewed | null {
+  return first.reply.fix ? first : null
+}
+
 export const STEPS = [
   { id: 'dump', label: 'Dump' },
   { id: 'hooks', label: 'Hooks' },
