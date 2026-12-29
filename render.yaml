@@ -1,0 +1,23 @@
+# Render reads this to set the app up. The key and voice names are typed into its
+# dashboard, never stored here.
+services:
+  - type: web
+    name: takeone
+    runtime: docker
+    region: singapore # the closest one to India
+    plan: 0.5c-512mb # always on: takes live in memory, so sleeping would lose them
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off" # a deploy restarts the app, so we choose when
+    domains:
+      - takeone.whyvaibhavv.com
+    envVars:
+      - key: SPEECH_MODE
+        value: sarvam
+      - key: DAILY_CALL_LIMIT
+        value: "120"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: TTS_MODEL
+        sync: false
+      - key: TTS_VOICE
+        sync: false

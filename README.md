@@ -77,6 +77,10 @@ npm --prefix frontend run build && uv run --directory backend uvicorn app.api:ap
 
 The `Dockerfile` does the same. Give the host the values from `.env` as environment variables. Run a single instance, because takes are kept in memory. The mic needs `https`, except on localhost.
 
+## Put it online
+
+[`render.yaml`](render.yaml) sets the app up on [Render](https://render.com) from the `Dockerfile`. The key and voice names are typed into Render's dashboard. Run only one copy: takes and the daily limit live in memory.
+
 ## Tests
 
 They run offline and need no key.
