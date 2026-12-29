@@ -4,6 +4,8 @@
 
 A voice coach for people who record reels. Say your idea out loud, pick an opening line, and record it. A dry, unimpressed director stops you for one mistake, makes you go again, and checks whether you fixed it.
 
+**[Try it: takeone.whyvaibhavv.com](https://takeone.whyvaibhavv.com)**. Use Chrome and allow the microphone. It runs on a free server that sleeps when nobody is around, so the first visit can take about a minute.
+
 ![The landing page: a film script where the director calls cut](docs/landing.jpg)
 
 ## How it works
