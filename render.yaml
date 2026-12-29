@@ -5,7 +5,7 @@ services:
     name: takeone
     runtime: docker
     region: singapore # the closest one to India
-    plan: 0.5c-512mb # always on: takes live in memory, so sleeping would lose them
+    plan: free # sleeps after 15 quiet minutes, which clears any takes
     healthCheckPath: /api/health
     autoDeployTrigger: "off" # a deploy restarts the app, so we choose when
     domains:
